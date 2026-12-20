@@ -1,59 +1,279 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>💰PaisaFlux</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaisaFlux — Personal Finance & Wealth Command Center</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-    <header>
-        <h1>💰PaisaFlux</h1>
-        <p class="tagline">Your Personal Finance Assistant</p>
-    </header>
+  <!-- Top Navbar -->
+  <nav class="navbar">
+    <div class="brand">
+      <span class="brand-logo"><i class="fa-solid fa-wallet"></i></span>
+      <div>
+        <div class="brand-title">PaisaFlux</div>
+        <div class="brand-sub">Offline-First Personal Finance & Wealth OS</div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <span id="activeUserBadge" class="user-badge hidden"></span>
+      <button id="themeToggle" class="btn btn-ghost" title="Toggle Light/Dark Theme">
+        <i class="fa-solid fa-moon"></i> <span>Dark</span>
+      </button>
+      <button id="logoutBtn" class="btn btn-outline hidden">
+        <i class="fa-solid fa-right-from-bracket"></i> Switch / Logout
+      </button>
+    </div>
+  </nav>
 
-    <main>
-        <div class="input-section">
-            <div class="input-group">
-                <input type="number" id="amount" placeholder="Amount (₹)">
-                <input type="text" id="category" placeholder="Category">
-                <select id="type">
-                    <option value="Expense">Expense</option>
-                    <option value="Income">Income</option>
+  <!-- Personalized Local Login / Profile Gate (No OTP Required) -->
+  <section id="authSection" class="auth-wrapper">
+    <div class="auth-hero">
+      <span class="pill">🔒 100% On-Device Privacy • Zero OTP • Instant LocalStorage</span>
+      <h1>Take Complete Control of Your Income, Budgets, SIPs & Savings</h1>
+      <p>
+        Create your personal local vault in seconds—your financial data stays strictly on your own device
+        with multi-profile support, JSON backup/restore, and smart wealth calculators.
+      </p>
+    </div>
+
+    <div class="auth-grid">
+      <div class="card auth-card">
+        <div class="tab-row">
+          <button class="tab-btn active" data-auth-tab="login">Sign In</button>
+          <button class="tab-btn" data-auth-tab="register">Create Local Profile</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <label>Username</label>
+          <input type="text" id="loginUser" placeholder="e.g., nishant" required />
+          <label>4-Digit PIN (Optional if set)</label>
+          <input type="password" id="loginPin" placeholder="Enter PIN (or leave blank)" maxlength="12" />
+          <button type="submit" class="btn btn-primary btn-full">Unlock My Vault</button>
+        </form>
+
+        <form id="registerForm" class="auth-form hidden">
+          <label>Full Name / Handle</label>
+          <input type="text" id="regUser" placeholder="e.g., nishant" required />
+          <label>4-Digit PIN (Optional)</label>
+          <input type="password" id="regPin" placeholder="e.g., 1234 (optional)" maxlength="12" />
+          <button type="submit" class="btn btn-primary btn-full">Create Local Vault</button>
+        </form>
+
+        <div id="authMsg" class="msg-box hidden"></div>
+
+        <div class="divider"><span>or explore instantly</span></div>
+        <button id="demoBtn" class="btn btn-outline btn-full">
+          <i class="fa-solid fa-bolt"></i> Launch Instant Guest Demo
+        </button>
+      </div>
+
+      <div class="card features-preview">
+        <h3>✨ Everything Built Into Your Device</h3>
+        <ul class="feat-list">
+          <li><i class="fa-solid fa-chart-pie"></i> <strong>Live Analytics:</strong> Doughnut & Cashflow charts updated in real time.</li>
+          <li><i class="fa-solid fa-sliders"></i> <strong>Smart Budgets:</strong> Category monthly caps with automatic overspend alerts.</li>
+          <li><i class="fa-solid fa-bullseye"></i> <strong>Savings Goals:</strong> Track Emergency Fund, Gadgets, or Travel milestones.</li>
+          <li><i class="fa-solid fa-calculator"></i> <strong>SIP & EMI Calculators:</strong> Plan mutual fund compounding and loan EMIs.</li>
+          <li><i class="fa-solid fa-download"></i> <strong>Backup & Portability:</strong> One-click JSON backup/restore & CSV export.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Financial Command Center -->
+  <main id="dashboardSection" class="container hidden">
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="card kpi">
+        <span class="kpi-label">Total Income</span>
+        <div class="kpi-val income-txt" id="totalIncome">₹0</div>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Total Expense</span>
+        <div class="kpi-val expense-txt" id="totalExpense">₹0</div>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Net Balance</span>
+        <div class="kpi-val" id="balance">₹0</div>
+      </div>
+      <div class="card kpi">
+        <span class="kpi-label">Savings Rate</span>
+        <div class="kpi-val accent-txt" id="savingsRate">0%</div>
+      </div>
+    </section>
+
+    <!-- Workspace Tabs -->
+    <div class="main-tabs">
+      <button class="main-tab active" data-tab="overview"><i class="fa-solid fa-gauge-high"></i> Overview & Transactions</button>
+      <button class="main-tab" data-tab="budgets"><i class="fa-solid fa-bullseye"></i> Budgets & Goals</button>
+      <button class="main-tab" data-tab="calculators"><i class="fa-solid fa-calculator"></i> SIP & EMI Calculators</button>
+      <button class="main-tab" data-tab="backup"><i class="fa-solid fa-shield-halved"></i> Backup & Export</button>
+    </div>
+
+    <!-- Tab 1: Overview & Transactions -->
+    <section id="tab-overview" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <h3>➕ Log Transaction</h3>
+          <form id="txForm" class="stack-form">
+            <div class="form-row">
+              <div>
+                <label>Type</label>
+                <select id="txType">
+                  <option value="Expense">Expense</option>
+                  <option value="Income">Income</option>
                 </select>
-                <button onclick="addTransaction()" class="btn-add">Add Transaction</button>
+              </div>
+              <div>
+                <label>Amount (₹)</label>
+                <input type="number" id="txAmount" placeholder="1500" min="1" step="any" required />
+              </div>
             </div>
+            <div class="form-row">
+              <div>
+                <label>Category</label>
+                <select id="txCategory">
+                  <option>Food & Dining</option>
+                  <option>Rent & Utilities</option>
+                  <option>Transport</option>
+                  <option>Shopping</option>
+                  <option>Health</option>
+                  <option>Education</option>
+                  <option>Salary</option>
+                  <option>Freelance</option>
+                  <option>Investment</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div>
+                <label>Date</label>
+                <input type="date" id="txDate" required />
+              </div>
+            </div>
+            <label>Note (Optional)</label>
+            <input type="text" id="txNote" placeholder="e.g., Grocery run, Monthly stipend..." />
+            <button type="submit" class="btn btn-primary btn-full">Add Transaction</button>
+          </form>
         </div>
 
-        <div class="report-section">
-            <div class="report-card">
-                <h3>Total Income: <span id="totalIncome">₹0</span></h3>
-            </div>
-            <div class="report-card">
-                <h3>Total Expense: <span id="totalExpense">₹0</span></h3>
-            </div>
-            <div class="report-card balance">
-                <h3>Balance: <span id="balance">₹0</span></h3>
-            </div>
+        <div class="card chart-card">
+          <h3>📊 Expense Breakdown</h3>
+          <div class="chart-wrap">
+            <canvas id="expenseChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="list-header">
+          <h3>📜 Transaction History</h3>
+          <div class="filter-bar">
+            <input type="text" id="searchTx" placeholder="Search category or note..." />
+            <select id="filterType">
+              <option value="All">All Types</option>
+              <option value="Income">Income</option>
+              <option value="Expense">Expense</option>
+            </select>
+          </div>
+        </div>
+        <div id="transactionList" class="tx-list"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Budgets & Goals -->
+    <section id="tab-budgets" class="tab-panel hidden">
+      <div class="two-col">
+        <div class="card">
+          <h3>📏 Monthly Category Budgets</h3>
+          <form id="budgetForm" class="inline-form">
+            <select id="budgetCat">
+              <option>Food & Dining</option>
+              <option>Rent & Utilities</option>
+              <option>Transport</option>
+              <option>Shopping</option>
+              <option>Health</option>
+              <option>Education</option>
+            </select>
+            <input type="number" id="budgetLimit" placeholder="Monthly Limit (₹)" min="100" required />
+            <button type="submit" class="btn btn-primary">Set Limit</button>
+          </form>
+          <div id="budgetList" class="progress-list"></div>
         </div>
 
-        <div class="transactions">
-            <h2>Transaction History</h2>
-            <div id="transactionList"></div>
+        <div class="card">
+          <h3>🎯 Savings Goals</h3>
+          <form id="goalForm" class="inline-form">
+            <input type="text" id="goalTitle" placeholder="Goal (e.g., Emergency Fund)" required />
+            <input type="number" id="goalTarget" placeholder="Target (₹)" min="500" required />
+            <button type="submit" class="btn btn-primary">Add Goal</button>
+          </form>
+          <div id="goalList" class="progress-list"></div>
         </div>
-    </main>
+      </div>
+    </section>
 
-    <footer>
-        <div class="social-links">
-            <a href="https://www.youtube.com/@the_nishant_raj" target="_blank"><i class="fab fa-youtube"></i></a>
-            <a href="mailto:nishantraj6581@email.com" target="_blank"><i class="fas fa-envelope"></i></a>
-            <a href="https://www.instagram.com/the_nishant_raj/?utm_source=ig_web_button_share_sheet" target="_blank"><i class="fab fa-instagram"></i></a>
-            <a href="https://www.linkedin.com/in/the-nishant-raj-82972b208/" target="_blank"><i class="fab fa-linkedin"></i></a>
+    <!-- Tab 3: SIP & EMI Calculators -->
+    <section id="tab-calculators" class="tab-panel hidden">
+      <div class="two-col">
+        <div class="card">
+          <h3>📈 SIP Wealth Calculator</h3>
+          <div class="stack-form">
+            <label>Monthly SIP (₹)</label>
+            <input type="number" id="sipMonthly" value="5000" min="100" />
+            <label>Expected Annual Return (%)</label>
+            <input type="number" id="sipRate" value="12" min="1" max="35" step="0.5" />
+            <label>Time Period (Years)</label>
+            <input type="number" id="sipYears" value="10" min="1" max="40" />
+            <div class="calc-result" id="sipResult"></div>
+          </div>
         </div>
-        <p class="copyright">©2025 Nishant Raj  All rights reserved</p>
-    </footer>
 
-    <script src="script.js"></script>
+        <div class="card">
+          <h3>🏦 Loan EMI Calculator</h3>
+          <div class="stack-form">
+            <label>Loan Amount (₹)</label>
+            <input type="number" id="emiPrincipal" value="500000" min="1000" />
+            <label>Interest Rate (% p.a.)</label>
+            <input type="number" id="emiRate" value="9.5" min="1" max="30" step="0.1" />
+            <label>Tenure (Months)</label>
+            <input type="number" id="emiMonths" value="36" min="1" max="360" />
+            <div class="calc-result" id="emiResult"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Backup & Export -->
+    <section id="tab-backup" class="tab-panel hidden">
+      <div class="card">
+        <h3>🛡️ Local Data Backup & Export</h3>
+        <p class="muted">Your data is stored locally in your browser. Export anytime to move between devices or analyze in Excel.</p>
+        <div class="backup-actions">
+          <button id="exportCsvBtn" class="btn btn-primary"><i class="fa-solid fa-file-csv"></i> Export Transactions (.csv)</button>
+          <button id="exportJsonBtn" class="btn btn-outline"><i class="fa-solid fa-download"></i> Download Full Vault (.json)</button>
+          <label class="btn btn-outline file-label">
+            <i class="fa-solid fa-upload"></i> Restore Vault (.json)
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </label>
+          <button id="clearDataBtn" class="btn btn-danger"><i class="fa-solid fa-trash"></i> Reset Current Profile Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>PaisaFlux • Offline-First Personal Finance & Wealth OS • Developed by <strong>Nishant Raj</strong></p>
+    <div class="footer-links">
+      <a href="https://www.linkedin.com/in/thenishantraj" target="_blank"><i class="fab fa-linkedin"></i> LinkedIn</a>
+      <a href="https://github.com/thenishantraj" target="_blank"><i class="fab fa-github"></i> GitHub</a>
+      <a href="mailto:nishantraj6581@gmail.com"><i class="fas fa-envelope"></i> nishantraj6581@gmail.com</a>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
 </body>
 </html>
